@@ -7,16 +7,84 @@ This document describes our `CCirc` MLIR dialect aimed to replace mockturtle's X
 There is only one type:
 
 * `Wire`: A one-bit wire
+* `WireBundle`: **(Jaehun, refer to [`BitBundle` in the Qwerty dialect][3])**
+   * Has a `uint64_t` parameter called `dim`
 
-We choose not to use the existing `i1` type in MLIR because a circuit wire should not be usable as an `scf.if` condition or an operand to an `arith` op.
+We choose not to use the existing `i1` type in MLIR because a circuit wire
+should not be usable as an `scf.if` condition or an operand to an `arith` op.
 
 ## Ops 
 
-```
-AND
-OR
-XOR
-NOT <-- start with this one
-rotate_right (Rotr)
-rotate_left (Rotl)
-```
+### Logical Ops
+
+* `AndOp`: Bitwise AND
+  * Inputs:
+    1. `left` (of type `Wire`)
+    2. `right` (of type `Wire`)
+  * Output:
+    1. `result` (of type `Wire`)
+
+* `OrOp`: Bitwise OR
+  * Inputs:
+    1. `left` (of type `Wire`)
+    2. `right` (of type `Wire`)
+  * Output:
+    1. `result` (of type `Wire`)
+
+* `XorOp`: Bitwise XOR
+  * Inputs:
+    1. `left` (of type `Wire`)
+    2. `right` (of type `Wire`)
+  * Output:
+    1. `result` (of type `Wire`)
+
+* `NotOp`: Bitwise NOT **(Jaehun, this is a good one to start with)**
+  * Inputs:
+    1. `operand` (of type `Wire`)
+  * Output:
+    1. `result` (of type `Wire`)
+
+### Bitwise Ops
+
+* `RotrOp`: Right bit rotation
+  * Inputs:
+    1. `val` (of type `WireBundle`)
+    2. `amt` (of type `WireBundle`)
+  * Output:
+    1. `result` (of type `WireBundle`)
+  * Verification: `val` and `result` should have the same type.
+
+* `RotlOp`: Left bit rotation
+  * Inputs:
+    1. `val` (of type `WireBundle`)
+    2. `amt` (of type `WireBundle`)
+  * Output:
+    1. `result` (of type `WireBundle`)
+  * Verification: `val` and `result` should have the same type.
+
+### Structural Ops
+
+* `WireBundlePackOp`: Create a `WireBundle` from `Wire`s **(Jaehun, refer to the [`BitBundlePackOp` in the Qwerty dialect][1])**
+  * Inputs:
+    1. `wires` (of type `Variadic<Wire>`)
+  * Output:
+    1. `bundle` (of type `WireBundle`)
+
+* `WireBundleUnpackOp`: Unpack a `WireBundle` into `Wire`s **(Jaehun, refer to the [`BitBundleUnpackOp` in the Qwerty dialect][2])**
+  * Inputs:
+    1. `bundle` (of type `WireBundle`)
+  * Output:
+    1. `wires` (of type `Variadic<Wire>`)
+
+* `CircuitOp`: A top-level circuit with inputs and outputs **(Jaehun, I will handle this one and model it after [the `FuncOp` in the Qwerty dialect][4])**
+  * Traits: `IsolatedFromAbove`, `Callable`
+  * Interfaces: `CallableOpInterface`, `FunctionOpInterface`
+  * Attributes: symbol name, symbol visiblity, function type (containing wirebundles)
+  * Regions: One-block body
+  * Verifier: Checks that the body only contains ops from this dialect and that
+    the function type is from `WireBundle` to `WireBundle`
+
+[1]: https://github.com/gt-tinker/qwerty/blob/71d0ebbd1744e86cff933e7840e6c8b7e63abe8e/qwerty_mlir/include/Qwerty/IR/QwertyOps.td#L425-L432
+[2]: https://github.com/gt-tinker/qwerty/blob/71d0ebbd1744e86cff933e7840e6c8b7e63abe8e/qwerty_mlir/include/Qwerty/IR/QwertyOps.td#L434-L441
+[3]: https://github.com/gt-tinker/qwerty/blob/71d0ebbd1744e86cff933e7840e6c8b7e63abe8e/qwerty_mlir/include/Qwerty/IR/QwertyTypes.td#L18-L26
+[4]: https://github.com/gt-tinker/qwerty/blob/71d0ebbd1744e86cff933e7840e6c8b7e63abe8e/qwerty_mlir/include/Qwerty/IR/QwertyOps.td#L22-L66
