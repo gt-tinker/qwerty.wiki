@@ -4,11 +4,13 @@ This document describes our `CCirc` MLIR dialect aimed to replace mockturtle's X
 
 ## Types
 
-There is only one type:
+There are three type:
 
-* `Wire`: A one-bit wire
-* `WireBundle`: **(Jaehun, refer to [`BitBundle` in the Qwerty dialect][3])**
+* `WireType`: A one-bit wire
+* `WireBundleType`: **(Jaehun, refer to [`BitBundle` in the Qwerty dialect][3])**
    * Has a `uint64_t` parameter called `dim`
+* `CircuitType`: The type of a `Circuit` op (see below)
+   * Has two `uint64_t` parameters, `in_dim` and `out_dim`
 
 We choose not to use the existing `i1` type in MLIR because a circuit wire
 should not be usable as an `scf.if` condition or an operand to an `arith` op.
@@ -79,8 +81,8 @@ should not be usable as an `scf.if` condition or an operand to an `arith` op.
 * `CircuitOp`: A top-level circuit with inputs and outputs **(Jaehun, I will handle this one and model it after [the `FuncOp` in the Qwerty dialect][4])**
   * Traits: `IsolatedFromAbove`, `Callable`
   * Interfaces: `CallableOpInterface`, `FunctionOpInterface`
-  * Attributes: symbol name, symbol visiblity, function type (containing wirebundles)
-  * Regions: One-block body
+  * Attributes: symbol name, symbol visiblity, and a `CircuitType` type
+  * Regions: One-block body. Block has one argument (a `WireBundle`) and yields one value (a `WireBundle`)
   * Verifier: Checks that the body only contains ops from this dialect and that
     the function type is from `WireBundle` to `WireBundle`
 
